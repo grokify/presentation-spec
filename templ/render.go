@@ -68,6 +68,21 @@ func (r *Renderer) RenderToDir(ctx context.Context, pres spec.PresentationSpec, 
 type RenderOptions struct {
 	// IncludeSpeakerNotes generates a speaker notes view.
 	IncludeSpeakerNotes bool
+
+	// Theme names an embedded theme bundle (see ThemeNames). Its theme.css and
+	// theme.js are appended after the default assets to restyle the deck without
+	// editing the core templates. Empty means the built-in default look.
+	Theme string
+
+	// ThemeDir is a directory holding a theme bundle (theme.css and/or
+	// theme.js) outside this module. It is appended after Theme, so a project
+	// can keep its own theme in its own repository.
+	ThemeDir string
+
+	// CustomCSS and CustomJS are appended after the theme assets, for one-off
+	// overrides that don't warrant a named theme.
+	CustomCSS string
+	CustomJS  string
 }
 
 // RenderToDirWithOptions renders a presentation to a directory with options.
@@ -83,8 +98,10 @@ func (r *Renderer) RenderToDirWithOptions(ctx context.Context, pres spec.Present
 		return fmt.Errorf("failed to create assets directory: %w", err)
 	}
 
-	// Widget base CSS (e.g. the sequence_diagram structure) is brand-agnostic
-	// and themed via custom properties, so it ships with the widgets.
+	// Compose CSS/JS: defaults + widget base styles, then the named theme
+	// bundle, then any one-off custom overrides. Widget base CSS (e.g. the
+	// sequence_diagram structure) is brand-agnostic and themed via custom
+	// properties, so it ships with the widgets, not the theme.
 	css := DefaultCSS +
 		"\n\n/* ===== sequence_diagram widget base ===== */\n" + SequenceBaseCSS +
 		"\n\n/* ===== section_divider widget base ===== */\n" + SectionDividerBaseCSS +
@@ -92,6 +109,37 @@ func (r *Renderer) RenderToDirWithOptions(ctx context.Context, pres spec.Present
 		"\n\n/* ===== system_diagram widget base ===== */\n" + SystemDiagramBaseCSS +
 		"\n\n/* ===== cover widget base ===== */\n" + CoverBaseCSS +
 		"\n\n/* ===== card_grid widget base ===== */\n" + CardGridBaseCSS
+	js := DefaultJS
+	if opts.Theme != "" {
+		themeCSS, themeJS, ok := ThemeAssets(opts.Theme)
+		if !ok {
+			return fmt.Errorf("unknown theme %q (available: %v)", opts.Theme, ThemeNames())
+		}
+		if themeCSS != "" {
+			css += "\n\n/* ===== theme: " + opts.Theme + " ===== */\n" + themeCSS
+		}
+		if themeJS != "" {
+			js += "\n\n/* ===== theme: " + opts.Theme + " ===== */\n" + themeJS
+		}
+	}
+	if opts.ThemeDir != "" {
+		dirCSS, dirJS, err := ThemeAssetsFromDir(opts.ThemeDir)
+		if err != nil {
+			return err
+		}
+		if dirCSS != "" {
+			css += "\n\n/* ===== theme dir ===== */\n" + dirCSS
+		}
+		if dirJS != "" {
+			js += "\n\n/* ===== theme dir ===== */\n" + dirJS
+		}
+	}
+	if opts.CustomCSS != "" {
+		css += "\n\n/* ===== custom css ===== */\n" + opts.CustomCSS
+	}
+	if opts.CustomJS != "" {
+		js += "\n\n/* ===== custom js ===== */\n" + opts.CustomJS
+	}
 
 	// Write CSS
 	cssPath := filepath.Join(assetsDir, "style.css")
@@ -101,7 +149,7 @@ func (r *Renderer) RenderToDirWithOptions(ctx context.Context, pres spec.Present
 
 	// Write JS
 	jsPath := filepath.Join(assetsDir, "navigation.js")
-	if err := os.WriteFile(jsPath, []byte(DefaultJS), 0644); err != nil { //nolint:gosec // Assets need to be readable
+	if err := os.WriteFile(jsPath, []byte(js), 0644); err != nil { //nolint:gosec // Assets need to be readable
 		return fmt.Errorf("failed to write JS: %w", err)
 	}
 

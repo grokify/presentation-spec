@@ -32,6 +32,9 @@ var (
 	landscape    bool
 	watch        bool
 	speakerNotes bool
+	themeName    string
+	themeDir     string
+	cssFile      string
 )
 
 var rootCmd = &cobra.Command{
@@ -81,6 +84,12 @@ func init() {
 		"Watch for changes and auto-rebuild (HTML only)")
 	rootCmd.Flags().BoolVar(&speakerNotes, "speaker-notes", false,
 		"Generate speaker notes view (HTML only)")
+	rootCmd.Flags().StringVar(&themeName, "theme", "",
+		"Named embedded theme bundle to append (e.g. stage)")
+	rootCmd.Flags().StringVar(&themeDir, "theme-dir", "",
+		"Directory with a theme.css and/or theme.js to append after --theme")
+	rootCmd.Flags().StringVar(&cssFile, "css", "",
+		"Path to a CSS file appended after the theme (one-off overrides)")
 }
 
 func runRender(cmd *cobra.Command, args []string) error {
@@ -204,6 +213,15 @@ func renderHTML(ctx context.Context, renderer *templ.Renderer, pres templ.SpecTy
 
 	opts := templ.RenderOptions{
 		IncludeSpeakerNotes: speakerNotes,
+		Theme:               themeName,
+		ThemeDir:            themeDir,
+	}
+	if cssFile != "" {
+		b, err := os.ReadFile(cssFile) //nolint:gosec // user-supplied override path
+		if err != nil {
+			return fmt.Errorf("failed to read --css file: %w", err)
+		}
+		opts.CustomCSS = string(b)
 	}
 
 	if err := renderer.RenderToDirWithOptions(ctx, pres, output, opts); err != nil {
