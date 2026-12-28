@@ -75,12 +75,16 @@ nav:
     - Using Data Sources: guides/datasources.md
     - Custom Themes: guides/themes.md
     - Speaker Notes: guides/speaker-notes.md
+    - Converting HTML Decks to PDF: guides/html-deck-export.md
+    - Authoring Decks for Reliable Export: guides/authoring-for-export.md
   - Examples:
     - Basic Presentation: examples/basic.md
     - Executive Dashboard: examples/dashboard.md
   - Reference:
+    - HTML Deck Contract: reference/html-deck-contract.md
     - Roadmap: specs/ROADMAP.md
   - Releases:
+    - v0.2.0: releases/v0.2.0.md
     - v0.1.0: releases/v0.1.0.md
 
 extra:

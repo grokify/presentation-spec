@@ -88,6 +88,15 @@ PresentationSpec provides a format-agnostic intermediate representation (IR) for
 
     Presenter view with timer, notes, and slide previews.
 
+-   :material-file-export:{ .lg .middle } __Convert Any HTML Deck__
+
+    ---
+
+    `htmldeck` converts a hand-authored React/Vite app or plain static site —
+    not just `PresentationSpec` — into a PDF or per-slide PNGs, as long as it
+    implements the small [deck-pdf/v1 contract](reference/html-deck-contract.md).
+    `deckpdf lint` checks it for patterns that often export incorrectly.
+
 </div>
 
 ## Installation
@@ -126,4 +135,6 @@ See the [Quick Start Guide](getting-started/quickstart.md) for a complete tutori
 
 - [GitHub Repository](https://github.com/grokify/presentation-spec)
 - [Roadmap](specs/ROADMAP.md)
-- [Release Notes](releases/v0.1.0.md)
+- [HTML Deck Contract](reference/html-deck-contract.md)
+- [Authoring Decks for Reliable Export](guides/authoring-for-export.md)
+- [Release Notes (v0.2.0)](releases/v0.2.0.md)

@@ -34,6 +34,9 @@ A Go-first specification library for presentations. Define your presentation onc
 - 🔄 **Format-agnostic**: Render to web, PDF, PPTX, and more
 - 📊 **Data-driven**: Connect widgets to external data sources
 - 🛡️ **Type-safe**: Strong typing prevents common errors
+- 🌐 **Convert any HTML deck**: `htmldeck` turns a hand-authored React/Vite
+  deck (or any HTML implementing a small contract) into a PDF or per-slide
+  PNGs too — not just presentation-spec's own IR ([details below](#converting-any-html-deck-to-pdf-or-pngs))
 
 ## Installation
 
@@ -123,6 +126,56 @@ The rendered HTML includes:
 - Responsive CSS with theme support
 - SVG charts for basic visualizations
 
+## Converting Any HTML Deck to PDF or PNGs
+
+`htmldeck` converts an HTML presentation — a hand-authored React/Vite app, a
+plain static site, or presentation-spec's own `templ` output above — into a
+PDF or a per-slide PNG sequence, using headless Chrome. Unlike
+`RenderToPDF`/`HTMLToPDF` above, it doesn't require the deck to be built from
+presentation-spec's own `PresentationSpec` IR: any deck that implements the
+small "deck-pdf/v1" contract described in
+[`docs/reference/html-deck-contract.md`](docs/reference/html-deck-contract.md)
+is convertible, deterministically, without `htmldeck` knowing anything about
+the deck's framework, diagram library, or fonts.
+
+```bash
+# Build the CLI once
+go build -o deckpdf ./cmd/deckpdf
+
+# Convert a built deck (e.g. a Vite dist/ directory) to PDF
+./deckpdf pdf --dist ./dist -o presentation.pdf
+
+# Or to one PNG per slide (e.g. for a video pipeline)
+./deckpdf png --dist ./dist -o ./slides/
+
+# Check the deck for patterns that often export incorrectly
+./deckpdf lint --dist ./dist
+```
+
+Or use the package programmatically:
+
+```go
+import (
+    "context"
+    "github.com/grokify/presentation-spec/htmldeck"
+)
+
+err := htmldeck.ToPDF(context.Background(), htmldeck.Options{
+    Dist: "./dist",
+}, "presentation.pdf")
+```
+
+See the [contract doc](docs/reference/html-deck-contract.md) for what a deck
+needs to implement, the [step-by-step guide](docs/guides/html-deck-export.md)
+for a walkthrough. New in
+[v0.2.0](docs/releases/v0.2.0.md).
+
+A deck that looks correct in a browser is not guaranteed to convert
+correctly — the print/export path is a different rendering context with its
+own failure modes. See
+[Authoring Decks for Reliable Export](docs/guides/authoring-for-export.md)
+before you assume "it looks right on screen" is enough.
+
 ## Project Structure
 
 ```
@@ -145,9 +198,11 @@ presentation-spec/
 │   ├── generate.go          # Schema generator
 │   ├── embed.go             # Embedded schema
 │   └── presentation.schema.json
+├── htmldeck/                # Convert any HTML deck (deck-pdf/v1) to PDF/PNGs
 ├── cmd/
 │   ├── genschema/           # Schema generation CLI
-│   └── render/              # HTML rendering CLI
+│   ├── render/              # HTML rendering CLI (PresentationSpec IR)
+│   └── deckpdf/             # HTML deck -> PDF/PNGs CLI (any deck-pdf/v1 deck)
 └── examples/                # Example presentations
 ```
 
