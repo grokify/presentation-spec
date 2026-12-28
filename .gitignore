@@ -18,3 +18,7 @@ Thumbs.db
 # Test outputs
 *.test
 coverage.out
+
+# Local binaries
+/presrender
+/deckpdf
