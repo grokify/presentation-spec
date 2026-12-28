@@ -1,0 +1,38 @@
+package widgets
+
+import "github.com/grokify/presentation-spec/spec"
+
+// SectionDivider renders a section_divider widget from structured data.
+templ SectionDivider(w spec.Widget) {
+	if w.SectionDivider != nil {
+		@templ.Raw(renderSectionDividerHTML(w.SectionDivider))
+	}
+}
+
+// Compare renders a compare_panel widget from structured data.
+templ Compare(w spec.Widget) {
+	if w.Compare != nil {
+		@templ.Raw(renderCompareHTML(w.Compare))
+	}
+}
+
+// SystemDiagram renders a system_diagram widget from structured data.
+templ SystemDiagram(w spec.Widget) {
+	if w.SystemDiagram != nil {
+		@templ.Raw(renderSystemDiagramHTML(w.SystemDiagram))
+	}
+}
+
+// Cover renders a cover widget from structured data.
+templ Cover(w spec.Widget) {
+	if w.Cover != nil {
+		@templ.Raw(renderCoverHTML(w.Cover))
+	}
+}
+
+// CardGrid renders a card_grid widget from structured data.
+templ CardGrid(w spec.Widget) {
+	if w.CardGrid != nil {
+		@templ.Raw(renderCardGridHTML(w.CardGrid))
+	}
+}

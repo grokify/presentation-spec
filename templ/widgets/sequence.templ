@@ -1,0 +1,12 @@
+package widgets
+
+import "github.com/grokify/presentation-spec/spec"
+
+// SequenceDiagram renders a sequence_diagram widget from structured data.
+// The markup is built in Go (renderSequenceHTML) and emitted verbatim; text is
+// escaped there, geometry/colors are computed from the data + design tokens.
+templ SequenceDiagram(w spec.Widget) {
+	if w.Sequence != nil {
+		@templ.Raw(renderSequenceHTML(w.Sequence))
+	}
+}

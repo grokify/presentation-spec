@@ -83,9 +83,19 @@ func (r *Renderer) RenderToDirWithOptions(ctx context.Context, pres spec.Present
 		return fmt.Errorf("failed to create assets directory: %w", err)
 	}
 
+	// Widget base CSS (e.g. the sequence_diagram structure) is brand-agnostic
+	// and themed via custom properties, so it ships with the widgets.
+	css := DefaultCSS +
+		"\n\n/* ===== sequence_diagram widget base ===== */\n" + SequenceBaseCSS +
+		"\n\n/* ===== section_divider widget base ===== */\n" + SectionDividerBaseCSS +
+		"\n\n/* ===== compare_panel widget base ===== */\n" + CompareBaseCSS +
+		"\n\n/* ===== system_diagram widget base ===== */\n" + SystemDiagramBaseCSS +
+		"\n\n/* ===== cover widget base ===== */\n" + CoverBaseCSS +
+		"\n\n/* ===== card_grid widget base ===== */\n" + CardGridBaseCSS
+
 	// Write CSS
 	cssPath := filepath.Join(assetsDir, "style.css")
-	if err := os.WriteFile(cssPath, []byte(DefaultCSS), 0644); err != nil { //nolint:gosec // Assets need to be readable
+	if err := os.WriteFile(cssPath, []byte(css), 0644); err != nil { //nolint:gosec // Assets need to be readable
 		return fmt.Errorf("failed to write CSS: %w", err)
 	}
 

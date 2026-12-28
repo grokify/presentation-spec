@@ -30,6 +30,18 @@ templ Widget(w spec.Widget) {
 			@Image(w)
 		case spec.WidgetTypeCode:
 			@Code(w)
+		case spec.WidgetTypeSequenceDiagram:
+			@SequenceDiagram(w)
+		case spec.WidgetTypeSectionDivider:
+			@SectionDivider(w)
+		case spec.WidgetTypeCompare:
+			@Compare(w)
+		case spec.WidgetTypeSystemDiagram:
+			@SystemDiagram(w)
+		case spec.WidgetTypeCover:
+			@Cover(w)
+		case spec.WidgetTypeCardGrid:
+			@CardGrid(w)
 		default:
 			<div class="widget-unknown">Unknown widget type: { string(w.Type) }</div>
 		}
