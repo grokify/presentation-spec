@@ -25,8 +25,8 @@ func ToPNGs(ctx context.Context, opts Options) ([][]byte, error) {
 		shots = make([][]byte, n)
 		for i := 1; i <= n; i++ {
 			sel := fmt.Sprintf(`[data-deck-page="%d"]`, i)
-			var buf []byte
-			if err := chromedp.Run(taskCtx, chromedp.Screenshot(sel, &buf, chromedp.NodeVisible, chromedp.ByQuery)); err != nil {
+			buf, err := chromedp.Run(taskCtx, chromedp.Screenshot(chromedp.CSS(sel), chromedp.NodeVisible))
+			if err != nil {
 				return fmt.Errorf("failed to screenshot page %d (%s): %w", i, sel, err)
 			}
 			shots[i-1] = buf

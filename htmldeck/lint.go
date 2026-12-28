@@ -135,7 +135,9 @@ func Lint(ctx context.Context, opts Options) (*LintResult, error) {
 		if err := navigateAndWaitReady(taskCtx, baseURL, opts.timeout()); err != nil {
 			return err
 		}
-		return chromedp.Run(taskCtx, chromedp.Evaluate(lintScript, &raw))
+		r, err := chromedp.Run(taskCtx, chromedp.Evaluate[lintRaw](lintScript))
+		raw = r
+		return err
 	})
 	if err != nil {
 		return nil, fmt.Errorf("htmldeck: %w", err)

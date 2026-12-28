@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/chromedp"
 	"github.com/pdfcpu/pdfcpu/pkg/api"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
@@ -79,29 +78,20 @@ func printSinglePage(ctx context.Context, i int) (_ []byte, err error) {
 		}); true`, i)
 	restore := `document.querySelectorAll('.deck-page').forEach((el) => { el.style.display = '' }); true`
 
-	var ok bool
-	if err := chromedp.Run(ctx, chromedp.Evaluate(showOnly, &ok)); err != nil {
+	if err := chromedp.Do(ctx, step(chromedp.Evaluate[bool](showOnly))); err != nil {
 		return nil, fmt.Errorf("failed to isolate page for printing: %w", err)
 	}
 	defer func() {
-		if restoreErr := chromedp.Run(ctx, chromedp.Evaluate(restore, &ok)); restoreErr != nil && err == nil {
+		if restoreErr := chromedp.Do(ctx, step(chromedp.Evaluate[bool](restore))); restoreErr != nil && err == nil {
 			err = fmt.Errorf("failed to restore page visibility: %w", restoreErr)
 		}
 	}()
 
-	var data []byte
-	err = chromedp.Run(ctx, chromedp.ActionFunc(func(ctx context.Context) error {
-		d, _, printErr := page.PrintToPDF().
-			WithPreferCSSPageSize(true).
-			WithPrintBackground(true).
-			WithMarginTop(0).
-			WithMarginBottom(0).
-			WithMarginLeft(0).
-			WithMarginRight(0).
-			Do(ctx)
-		data = d
-		return printErr
-	}))
+	data, err := chromedp.Run(ctx, chromedp.PrintToPDF(
+		chromedp.PDFPreferCSSPageSize(),
+		chromedp.PDFPrintBackground(),
+		chromedp.PDFMargin(0),
+	))
 	if err != nil {
 		return nil, err
 	}

@@ -66,7 +66,7 @@ func requireBrowser(t *testing.T) {
 		defer cancel()
 		ctx, cancelTimeout := context.WithTimeout(ctx, 15*time.Second)
 		defer cancelTimeout()
-		browserErr = chromedp.Run(ctx, chromedp.Navigate("about:blank"))
+		browserErr = chromedp.Do(ctx, chromedp.Navigate("about:blank"))
 	})
 	if browserErr != nil {
 		t.Skipf("skipping: no headless Chrome/Chromium reachable: %v", browserErr)

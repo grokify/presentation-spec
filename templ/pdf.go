@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/chromedp"
 	"github.com/grokify/presentation-spec/spec"
 )
@@ -85,6 +84,13 @@ func HTMLToPDF(ctx context.Context, htmlPath, outputPath string, opts PDFOptions
 	taskCtx, cancel := chromedp.NewContext(allocCtx)
 	defer cancel()
 
+	// The first chromedp call starts the browser, which then lives as long as
+	// that call's context. Start it before deriving the timeout so the
+	// deadline bounds the render, not the browser's lifetime.
+	if err := chromedp.Do(taskCtx); err != nil {
+		return fmt.Errorf("failed to start Chrome: %w", err)
+	}
+
 	if opts.Timeout > 0 {
 		var cancelTimeout context.CancelFunc
 		taskCtx, cancelTimeout = context.WithTimeout(taskCtx, opts.Timeout)
@@ -102,27 +108,27 @@ func HTMLToPDF(ctx context.Context, htmlPath, outputPath string, opts PDFOptions
 	width, height := getPageDimensions(opts.PageSize, opts.Landscape)
 
 	// Generate PDF
-	var pdfData []byte
-	err = chromedp.Run(taskCtx,
+	err = chromedp.Do(taskCtx,
 		chromedp.EmulateViewport(int64(width*96/72), int64(height*96/72)), // Convert points to pixels at 96 DPI
 		chromedp.Navigate(fileURL),
 		chromedp.WaitReady("body"),
-		chromedp.ActionFunc(func(ctx context.Context) error {
-			var err error
-			pdfData, _, err = page.PrintToPDF().
-				WithPaperWidth(width / 72).   // Convert points to inches
-				WithPaperHeight(height / 72). // Convert points to inches
-				WithScale(opts.Scale).
-				WithPrintBackground(opts.PrintBackground).
-				WithLandscape(opts.Landscape).
-				WithMarginTop(0.5).
-				WithMarginBottom(0.5).
-				WithMarginLeft(0.5).
-				WithMarginRight(0.5).
-				Do(ctx)
-			return err
-		}),
 	)
+	if err != nil {
+		return fmt.Errorf("failed to load HTML for PDF: %w", err)
+	}
+
+	pdfOpts := []chromedp.PDFOption{
+		chromedp.PDFPaper(chromedp.PaperSize{Width: width / 72, Height: height / 72}), // Convert points to inches
+		chromedp.PDFScale(opts.Scale), // 0 keeps the browser default
+		chromedp.PDFMargin(0.5),
+	}
+	if opts.PrintBackground {
+		pdfOpts = append(pdfOpts, chromedp.PDFPrintBackground())
+	}
+	if opts.Landscape {
+		pdfOpts = append(pdfOpts, chromedp.PDFLandscape())
+	}
+	pdfData, err := chromedp.Run(taskCtx, chromedp.PrintToPDF(pdfOpts...))
 	if err != nil {
 		return fmt.Errorf("failed to generate PDF: %w", err)
 	}

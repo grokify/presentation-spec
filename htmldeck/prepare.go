@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/chromedp/cdproto/runtime"
 	"github.com/chromedp/chromedp"
 )
 
@@ -27,8 +26,12 @@ func pageSize(ctx context.Context, opts Options) (width, height float64) {
 		return float64(opts.Width), float64(opts.Height)
 	}
 
-	var m meta
-	_ = chromedp.Run(ctx, chromedp.Evaluate(`window.__deckMeta || {}`, &m)) //nolint:errcheck // __deckMeta is optional; see doc comment
+	m, err := chromedp.Run(ctx, chromedp.Evaluate[meta](`window.__deckMeta || {}`))
+	if err != nil {
+		// __deckMeta is optional per the contract (see doc comment): an
+		// unreadable value falls through to the defaults below.
+		m = meta{}
+	}
 
 	width = float64(opts.Width)
 	if width == 0 {
@@ -61,33 +64,27 @@ func pageSize(ctx context.Context, opts Options) (width, height float64) {
 // true for this specific step.
 func navigateAndWaitReady(ctx context.Context, baseURL string, readyTimeout time.Duration) error {
 	printURL := baseURL + "/?print"
-	return chromedp.Run(ctx,
+	return chromedp.Do(ctx,
 		chromedp.EmulateViewport(1440, 1000),
 		chromedp.Navigate(printURL),
 		chromedp.WaitReady("body"),
-		chromedp.Poll(`window.__deckReady === true`, nil, chromedp.WithPollingTimeout(readyTimeout)),
-		chromedp.ActionFunc(func(ctx context.Context) error {
-			var ignored bool
-			awaitPromise := func(p *runtime.EvaluateParams) *runtime.EvaluateParams {
-				return p.WithAwaitPromise(true)
-			}
-			// document.fonts is undefined in some non-browser test shims but
-			// present in every real Chrome target; guard defensively anyway.
-			return chromedp.Evaluate(`
-				(async () => {
-					if (window.document && document.fonts && document.fonts.ready) {
-						await document.fonts.ready
-					}
-					return true
-				})()`, &ignored, awaitPromise).Do(ctx)
-		}),
+		step(chromedp.Poll[bool](`window.__deckReady === true`, chromedp.WithPollingTimeout(readyTimeout))),
+		// document.fonts is undefined in some non-browser test shims but
+		// present in every real Chrome target; guard defensively anyway.
+		step(chromedp.Evaluate[bool](`
+			(async () => {
+				if (window.document && document.fonts && document.fonts.ready) {
+					await document.fonts.ready
+				}
+				return true
+			})()`, chromedp.EvalAwaitPromise)),
 	)
 }
 
 // pageCount returns how many .deck-page elements the print view rendered.
 func pageCount(ctx context.Context) (int, error) {
-	var n int
-	if err := chromedp.Run(ctx, chromedp.Evaluate(`document.querySelectorAll('.deck-page').length`, &n)); err != nil {
+	n, err := chromedp.Run(ctx, chromedp.Evaluate[int](`document.querySelectorAll('.deck-page').length`))
+	if err != nil {
 		return 0, fmt.Errorf("htmldeck: failed to count .deck-page elements: %w", err)
 	}
 	if n == 0 {
@@ -102,7 +99,6 @@ func pageCount(ctx context.Context) (int, error) {
 // class and is the element htmldeck is allowed to transform-scale. Pages
 // that already fit are left untouched. Returns one report entry per page.
 func fitPagesToSize(ctx context.Context, height float64, minScale float64) ([]scaleReport, error) {
-	var reports []scaleReport
 	script := fmt.Sprintf(`
 		(function () {
 			const have = %f
@@ -126,7 +122,8 @@ func fitPagesToSize(ctx context.Context, height float64, minScale float64) ([]sc
 			})
 		})()`, height, minScale)
 
-	if err := chromedp.Run(ctx, chromedp.Evaluate(script, &reports)); err != nil {
+	reports, err := chromedp.Run(ctx, chromedp.Evaluate[[]scaleReport](script))
+	if err != nil {
 		return nil, fmt.Errorf("htmldeck: failed to measure/scale .deck-page content: %w", err)
 	}
 	return reports, nil
