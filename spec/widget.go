@@ -115,6 +115,26 @@ type Widget struct {
 
 	// Highlight specifies lines to highlight (for code).
 	Highlight []int `json:"highlight,omitempty"`
+
+	// --- SequenceDiagram fields ---
+
+	// Sequence contains sequence-diagram data (for sequence_diagram).
+	Sequence *SequenceSpec `json:"sequence,omitempty"`
+
+	// SectionDivider contains section-divider data (for section_divider).
+	SectionDivider *SectionDividerSpec `json:"sectionDivider,omitempty"`
+
+	// Compare contains compare-panel data (for compare_panel).
+	Compare *CompareSpec `json:"compare,omitempty"`
+
+	// SystemDiagram contains system-diagram data (for system_diagram).
+	SystemDiagram *SystemDiagramSpec `json:"systemDiagram,omitempty"`
+
+	// Cover contains cover data (for cover).
+	Cover *CoverSpec `json:"cover,omitempty"`
+
+	// CardGrid contains card-grid data (for card_grid).
+	CardGrid *CardGridSpec `json:"cardGrid,omitempty"`
 }
 
 // WidgetType enumerates the supported widget types.
@@ -156,7 +176,213 @@ const (
 
 	// WidgetTypeCode displays code with syntax highlighting.
 	WidgetTypeCode WidgetType = "code"
+
+	// WidgetTypeSequenceDiagram displays a UML-style sequence diagram of
+	// actors (lanes) and ordered messages between them, colored by identity
+	// role. Unlike the diagram widget (which renders opaque Mermaid/PlantUML
+	// source), this is structured, themeable, token-driven data.
+	WidgetTypeSequenceDiagram WidgetType = "sequence_diagram"
+
+	// WidgetTypeSectionDivider displays a section title marker: a large index
+	// number, a heading, and an optional lead. Realizes the pds- section-divider
+	// component (plexusone/components).
+	WidgetTypeSectionDivider WidgetType = "section_divider"
+
+	// WidgetTypeCompare displays a side-by-side comparison of two or more
+	// columns, each a titled list of statements. Realizes the pds- compare-panel
+	// component (plexusone/components).
+	WidgetTypeCompare WidgetType = "compare_panel"
+
+	// WidgetTypeSystemDiagram displays a node/edge architecture diagram (SVG).
+	// Realizes the pds- system-diagram component (plexusone/components).
+	WidgetTypeSystemDiagram WidgetType = "system_diagram"
+
+	// WidgetTypeCover displays a title/closing hero. Realizes the pds- cover
+	// component (plexusone/components).
+	WidgetTypeCover WidgetType = "cover"
+
+	// WidgetTypeCardGrid displays a grid of themed cards (frame + HTML body).
+	// Realizes a grid of the pds- card component (plexusone/components).
+	WidgetTypeCardGrid WidgetType = "card_grid"
 )
+
+// SequenceSpec is the data for a sequence_diagram widget: a set of actors
+// (vertical lifelines, left to right in declaration order) and ordered messages
+// between them. It is a first-class design-system component — see the contract
+// at plexusone/components (component: sequence-diagram). Colors are expressed as
+// open-vocabulary roles that the theme resolves via --seq-color-<role>, so the
+// same data restyles with the palette and each brand defines its own role names.
+type SequenceSpec struct {
+	// Eyebrow, Heading, Subhead render the slide header above the diagram.
+	Eyebrow string `json:"eyebrow,omitempty"`
+	Heading string `json:"heading,omitempty"`
+	Subhead string `json:"subhead,omitempty"`
+
+	// Actors are the lifelines, in left-to-right order. Message from/to
+	// reference actor IDs; a message with from == to is a self-call.
+	Actors []SequenceActor `json:"actors"`
+
+	// Messages are the ordered interactions, top to bottom.
+	Messages []SequenceMessage `json:"messages"`
+
+	// Footnote is an optional muted caption below the diagram (e.g. a legend).
+	Footnote string `json:"footnote,omitempty"`
+}
+
+// SequenceActor is one lifeline in a sequence diagram.
+type SequenceActor struct {
+	// ID is referenced by SequenceMessage From/To.
+	ID string `json:"id"`
+
+	// Label is the actor's display name.
+	Label string `json:"label"`
+
+	// Role selects the color slot via --seq-color-<role>. Open vocabulary:
+	// any string the consuming theme binds a --seq-color-* for. Empty renders
+	// in currentColor. See SequenceRole for conventional values.
+	Role SequenceRole `json:"role,omitempty"`
+}
+
+// SequenceMessage is one interaction between actors (top to bottom).
+type SequenceMessage struct {
+	// From and To are actor IDs. From == To renders a self-call loop.
+	From string `json:"from"`
+	To   string `json:"to"`
+
+	// Label is the message text.
+	Label string `json:"label"`
+
+	// Note is optional dimmed trailing text on the label.
+	Note string `json:"note,omitempty"`
+
+	// Role selects the arrow color via --seq-color-<role> (open vocabulary; see
+	// SequenceRole). Empty renders in currentColor.
+	Role SequenceRole `json:"role,omitempty"`
+
+	// Dashed renders the arrow as a dashed line (e.g. conditional/optional).
+	Dashed bool `json:"dashed,omitempty"`
+}
+
+// SequenceRole is an OPEN color role. The renderer maps role "X" to the CSS
+// custom property var(--seq-color-X, currentColor); a theme binds --seq-color-*
+// for whatever roles its data uses. It is a plain string — any value is valid.
+// The constants below are the conventional identity roles (agent, human, workload), offered
+// for convenience and discoverability; they are NOT an exhaustive set, and other
+// brands define their own (e.g. "primary", "accent").
+type SequenceRole string
+
+const (
+	SequenceRoleAgent    SequenceRole = "agent"
+	SequenceRoleHuman    SequenceRole = "human"
+	SequenceRoleWorkload SequenceRole = "workload"
+	SequenceRoleSuccess  SequenceRole = "success"
+	SequenceRoleAccent   SequenceRole = "accent"
+	SequenceRoleMuted    SequenceRole = "muted"
+)
+
+// SectionDividerSpec is the data for a section_divider widget: a slide/section
+// title marker. Realizes the pds- section-divider component. The number accent
+// reads the shared --role-color-<kind> when Kind is set, else --sd-accent.
+type SectionDividerSpec struct {
+	Number string `json:"number,omitempty"`
+	Title  string `json:"title"`
+	Lead   string `json:"lead,omitempty"`
+	// Kind is an open role for the number accent (empty → --sd-accent).
+	Kind string `json:"kind,omitempty"`
+}
+
+// CompareSpec is the data for a compare_panel widget: a side-by-side comparison.
+// Realizes the pds- compare-panel component. Eyebrow/Heading/Subhead render the
+// optional slide header above the columns (mirrors SequenceSpec).
+type CompareSpec struct {
+	Eyebrow string `json:"eyebrow,omitempty"`
+	Heading string `json:"heading,omitempty"`
+	Subhead string `json:"subhead,omitempty"`
+	// Label is the accessible name for the comparison group.
+	Label string `json:"label,omitempty"`
+	// Columns are the comparison columns, left to right.
+	Columns []CompareColumn `json:"columns"`
+	// Footnote is an optional muted caption below the columns.
+	Footnote string `json:"footnote,omitempty"`
+}
+
+// CompareColumn is one column of a compare_panel.
+type CompareColumn struct {
+	Title string `json:"title,omitempty"`
+	// Kind is an open role for the column accent (heading, border, tint).
+	Kind  string        `json:"kind,omitempty"`
+	Items []CompareItem `json:"items,omitempty"`
+}
+
+// CompareItem is one row in a compare column. A row with no Label is a plain
+// statement.
+type CompareItem struct {
+	Label string `json:"label,omitempty"`
+	Value string `json:"value"`
+}
+
+// SystemDiagramSpec is the data for a system_diagram widget: a node/edge
+// architecture diagram (SVG). Realizes the pds- system-diagram component. Nodes
+// are positioned in the ViewBox space; edges auto-clip to node borders.
+type SystemDiagramSpec struct {
+	Eyebrow string       `json:"eyebrow,omitempty"`
+	Heading string       `json:"heading,omitempty"`
+	Subhead string       `json:"subhead,omitempty"`
+	ViewBox string       `json:"viewBox,omitempty"`
+	Label   string       `json:"label,omitempty"`
+	Nodes   []SystemNode `json:"nodes"`
+	Edges   []SystemEdge `json:"edges"`
+}
+
+// SystemNode is one box in a system_diagram.
+type SystemNode struct {
+	ID       string  `json:"id"`
+	Label    string  `json:"label"`
+	Sublabel string  `json:"sublabel,omitempty"`
+	Role     string  `json:"role,omitempty"`
+	X        float64 `json:"x"`
+	Y        float64 `json:"y"`
+	W        float64 `json:"w"`
+	H        float64 `json:"h"`
+	Dashed   bool    `json:"dashed,omitempty"`
+}
+
+// SystemEdge is one connection in a system_diagram (auto-clipped to borders).
+type SystemEdge struct {
+	From   string `json:"from"`
+	To     string `json:"to"`
+	Label  string `json:"label,omitempty"`
+	Dashed bool   `json:"dashed,omitempty"`
+}
+
+// CoverSpec is the data for a cover widget: a title/closing hero. Realizes the
+// pds- cover component. Body is authored HTML (wordmark/heading/lead/footer) that
+// the widget lays out and styles via .pds-cover-* classes.
+type CoverSpec struct {
+	Align string `json:"align,omitempty"` // "left" (default) or "center"
+	Body  string `json:"body,omitempty"`  // authored hero markup
+}
+
+// CardGridSpec is the data for a card_grid widget: an optional slide header, a
+// grid of themed cards, and optional trailing content. Realizes a grid of the
+// pds- card component.
+type CardGridSpec struct {
+	Eyebrow  string     `json:"eyebrow,omitempty"`
+	Heading  string     `json:"heading,omitempty"`
+	Subhead  string     `json:"subhead,omitempty"`
+	Cols     int        `json:"cols,omitempty"` // grid columns (default = len(Cards))
+	Cards    []CardSpec `json:"cards"`
+	After    string     `json:"after,omitempty"` // optional HTML below the grid (legend, lead, …)
+	Footnote string     `json:"footnote,omitempty"`
+}
+
+// CardSpec is one card in a card_grid: a themed frame (Kind → --role-color) with
+// an authored HTML body.
+type CardSpec struct {
+	Kind    string `json:"kind,omitempty"`
+	Variant string `json:"variant,omitempty"` // "default" or "row"
+	Body    string `json:"body,omitempty"`    // authored card body markup
+}
 
 // Status represents a status indicator value.
 type Status string

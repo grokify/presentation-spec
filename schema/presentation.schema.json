@@ -24,6 +24,51 @@
       "additionalProperties": false,
       "type": "object"
     },
+    "CardGridSpec": {
+      "properties": {
+        "eyebrow": {
+          "type": "string"
+        },
+        "heading": {
+          "type": "string"
+        },
+        "subhead": {
+          "type": "string"
+        },
+        "cols": {
+          "type": "integer"
+        },
+        "cards": {
+          "items": {
+            "$ref": "#/$defs/CardSpec"
+          },
+          "type": "array"
+        },
+        "after": {
+          "type": "string"
+        },
+        "footnote": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "CardSpec": {
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "variant": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
     "ChartData": {
       "properties": {
         "labels": {
@@ -114,6 +159,75 @@
           "type": "string"
         },
         "error": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "CompareColumn": {
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/CompareItem"
+          },
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "CompareItem": {
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "CompareSpec": {
+      "properties": {
+        "eyebrow": {
+          "type": "string"
+        },
+        "heading": {
+          "type": "string"
+        },
+        "subhead": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "columns": {
+          "items": {
+            "$ref": "#/$defs/CompareColumn"
+          },
+          "type": "array"
+        },
+        "footnote": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "CoverSpec": {
+      "properties": {
+        "align": {
+          "type": "string"
+        },
+        "body": {
           "type": "string"
         }
       },
@@ -468,6 +582,93 @@
       "additionalProperties": false,
       "type": "object"
     },
+    "SectionDividerSpec": {
+      "properties": {
+        "number": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "lead": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "SequenceActor": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "SequenceMessage": {
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "dashed": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "SequenceSpec": {
+      "properties": {
+        "eyebrow": {
+          "type": "string"
+        },
+        "heading": {
+          "type": "string"
+        },
+        "subhead": {
+          "type": "string"
+        },
+        "actors": {
+          "items": {
+            "$ref": "#/$defs/SequenceActor"
+          },
+          "type": "array"
+        },
+        "messages": {
+          "items": {
+            "$ref": "#/$defs/SequenceMessage"
+          },
+          "type": "array"
+        },
+        "footnote": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
     "SlideSpec": {
       "properties": {
         "id": {
@@ -499,6 +700,90 @@
         },
         "quality": {
           "$ref": "#/$defs/Quality"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "SystemDiagramSpec": {
+      "properties": {
+        "eyebrow": {
+          "type": "string"
+        },
+        "heading": {
+          "type": "string"
+        },
+        "subhead": {
+          "type": "string"
+        },
+        "viewBox": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "nodes": {
+          "items": {
+            "$ref": "#/$defs/SystemNode"
+          },
+          "type": "array"
+        },
+        "edges": {
+          "items": {
+            "$ref": "#/$defs/SystemEdge"
+          },
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "SystemEdge": {
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "dashed": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "SystemNode": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "sublabel": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "w": {
+          "type": "number"
+        },
+        "h": {
+          "type": "number"
+        },
+        "dashed": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false,
@@ -676,6 +961,24 @@
             "type": "integer"
           },
           "type": "array"
+        },
+        "sequence": {
+          "$ref": "#/$defs/SequenceSpec"
+        },
+        "sectionDivider": {
+          "$ref": "#/$defs/SectionDividerSpec"
+        },
+        "compare": {
+          "$ref": "#/$defs/CompareSpec"
+        },
+        "systemDiagram": {
+          "$ref": "#/$defs/SystemDiagramSpec"
+        },
+        "cover": {
+          "$ref": "#/$defs/CoverSpec"
+        },
+        "cardGrid": {
+          "$ref": "#/$defs/CardGridSpec"
         }
       },
       "additionalProperties": false,
